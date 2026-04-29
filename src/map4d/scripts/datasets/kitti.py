@@ -18,7 +18,7 @@ from map4d.common.io import to_ply
 from map4d.data.parser.typing import AnnotationInfo, ImageInfo, PointCloudInfo
 from map4d.scripts.datasets.util import frame_in_range
 
-KITTI_FRAME_RANGE = {"0001": [380, 431], "0002": [140, 224], "0006": [65, 120]}
+KITTI_FRAME_RANGE = {"0001": [1, 20], "0002": [140, 224], "0006": [65, 120]}
 
 
 @dataclass
@@ -332,7 +332,7 @@ class ProcessKITTI:
             if frame_id in boxes_per_frame:
                 boxes = np.array(boxes_per_frame[frame_id], dtype=np.float32)
 
-                # cam to global
+                # cam t啊o global
                 boxes[:, :3] = (c2w[None, :3, :3] @ boxes[:, :3, None]).squeeze(-1) + c2w[:3, 3]
                 for i, box in enumerate(boxes):
                     rotation_matrix = np.array(

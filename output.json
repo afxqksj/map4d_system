@@ -1,0 +1,17 @@
+{
+  "experiment_name": "unnamed",
+  "method_name": "4dgf-kitti",
+  "checkpoint": "outputs\\unnamed\\4dgf-kitti\\2026-04-21_110000\\nerfstudio_models\\step-000030000.ckpt",
+  "results": {
+    "psnr": 30.948238372802734,
+    "psnr_std": 2.703735589981079,
+    "ssim": 0.9565210938453674,
+    "ssim_std": 0.012351347133517265,
+    "lpips": 0.022691762074828148,
+    "lpips_std": 0.009682849049568176,
+    "num_rays_per_sec": 4249977.5,
+    "num_rays_per_sec_std": 661332.8125,
+    "fps": 9.125019073486328,
+    "fps_std": 1.4199309349060059
+  }
+}

@@ -163,3 +163,27 @@ cython_debug/
 
 # Vim swap
 *.swp
+
+# 数据文件
+data/
+outputs/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.eggs/
+
+# 环境
+.conda/
+venv/
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# 模型权重（太大）
+*.ckpt
+*.pth
+*.pt

@@ -1,0 +1,10 @@
+{
+  "model_name": "4dgf",
+  "metadata_path": "\"D:\\work\\map4D\\map4d\\data\\KITTI\\tracking\\training\\metadata_0001.pkl\"",
+  "dataset": "kitti",
+  "max_iterations": 30000,
+  "vis": "wandb",
+  "timestamp": "20260424_195356",
+  "dynamic_decouple": true,
+  "deformation_type": "mlp"
+}

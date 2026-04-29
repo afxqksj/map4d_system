@@ -82,7 +82,7 @@ __global__ void video_embedding_forward_kernel(
 
     scalar_t result = weights[video_id[i]][j][0] * time[i];
     for (uint32_t log2_frequency = 0; log2_frequency < num_frequencies; log2_frequency++) {
-		const scalar_t x = scalbn(time[i], log2_frequency);
+		const scalar_t x = ldexpf(time[i], static_cast<int>(log2_frequency));
 		result += weights[video_id[i]][j][log2_frequency * 2 + 1] * sin(x);
 		result += weights[video_id[i]][j][log2_frequency * 2 + 2] * cos(x);
 	}
@@ -107,7 +107,7 @@ __global__ void video_embedding_backward_kernel(
 
     atomicAdd(&d_loss_weights[video_id[i]][j][0], d_loss_embedding[i][j] * time[i]);
     for (uint32_t log2_frequency = 0; log2_frequency < num_frequencies; log2_frequency++) {
-		const scalar_t x = scalbn(time[i], log2_frequency);
+		const scalar_t x = ldexpf(time[i], static_cast<int>(log2_frequency));
         atomicAdd(&d_loss_weights[video_id[i]][j][log2_frequency * 2 + 1], d_loss_embedding[i][j] * sin(x));
 		atomicAdd(&d_loss_weights[video_id[i]][j][log2_frequency * 2 + 2], d_loss_embedding[i][j] * cos(x));
 	}

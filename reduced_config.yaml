@@ -1,0 +1,16 @@
+model:
+  max_num_gaussians: 2000000    # 475万 → 200万
+  log2_hashmap_size: 17         # 2^19 → 2^17 (减少4倍)
+  object_grid_log2_hashmap_size: 13  # 2^15 → 2^13
+  max_res: 1024                 # 2048 → 1024
+  num_levels: 12                # 16 → 12
+  object_grid_num_levels: 6     # 8 → 6
+  num_random: 20000             # 50000 → 20000
+  hidden_dim: 32                # 64 → 32
+  hidden_dim_color: 32          # 64 → 32
+  hidden_dim_transient: 32      # 64 → 32
+  object_mlp_layer_width: 32    # 64 → 32
+
+pipeline:
+  datamanager:
+    camera_res_scale_factor: 0.5  # 降低图像分辨率

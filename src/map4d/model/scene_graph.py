@@ -540,9 +540,12 @@ class SceneGraphModel(Model):
 
     def get_outputs(self, ray_bundle: RayBundle):
         ray_samples: RaySamples
-        # map camera indices (local train / eval split index) to global indices
+        #map camera indices (local train / eval split index) to global indices
         # since we have a single camera optimizer for both train and eval views
-        ray_bundle.camera_indices = ray_bundle.metadata["cam_idx"]
+        #ray_bundle.camera_indices = ray_bundle.metadata["cam_idx"]
+        #ray_bundle.camera_indices = torch.zeros(ray_bundle.origins.shape[0], dtype=torch.long,
+        #                                       device=ray_bundle.origins.device)
+
         # apply camera pose deltas
         if self.training or self.test_mode != "inference":
             self.camera_optimizer.apply_to_raybundle(ray_bundle)

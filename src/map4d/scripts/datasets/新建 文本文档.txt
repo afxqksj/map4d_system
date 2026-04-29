@@ -1,0 +1,130 @@
+import os
+import pickle
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+# 注意：你需要根据map4d项目的实际定义导入这些类
+# 假设它们与原始KITTI处理脚本中的定义一致
+from map4d.data.parser.typing import ImageInfo, AnnotationInfo, PointCloudInfo
+from map4d.common.geometry import opencv_to_opengl
+
+
+def process_your_dataset(data_root: Path, output_meta_path: Path):
+    """
+    处理你自己的数据集，生成map4d所需的metadata.pkl文件。
+    data_root: 你的MyDataset文件夹路径，例如 Path("D:/work/.../MyDataset")
+    """
+    # 1. 准备你的数据路径
+    calib_dir = data_root / "D:\work\map4D\map4d\data\MyDataset\tracking\training\calib"
+    images_dir = data_root / "D:\work\map4D\map4d\data\MyDataset\tracking\training\images"
+    poses_file = data_root / "D:\work\map4D\map4d\data\MyDataset\tracking\training\poses.txt"
+
+    # 2. 加载全局位姿 (poses.txt)
+    # 假设poses.txt每行是12个数字，代表3x4位姿矩阵
+    poses = []
+    with open(poses_file, 'r') as f:
+        for line in f:
+            nums = list(map(float, line.strip().split()))
+            if len(nums) == 12:
+                pose = np.eye(4)
+                pose[:3, :] = np.array(nums).reshape(3, 4)
+                poses.append(pose)
+    num_frames = len(poses)
+
+    # 3. 创建存储列表
+    images_info_list = []
+    # 对于你自己的数据，可能没有标注和点云，我们用空列表或None代替
+    annotations_list = []
+    pointclouds_list = []
+
+    # 4. 遍历每一帧
+    for frame_idx in range(num_frames):
+        # 4.1 加载当前帧的标定文件 (例如 000000.txt)
+        calib_path = calib_dir / f"{frame_idx:06d}.txt"
+        # 你需要解析你自己的calib文件格式，获取内参矩阵K
+        # 这里假设你的calib文件里有一行像: 'P0: fx 0 cx 0 fy cy 0 0 1 0 0 0'
+        K = parse_your_calib_file(calib_path)  # 你需要实现这个函数
+
+        # 4.2 获取当前帧的位姿 (从poses列表中)
+        c2w_opencv = poses[frame_idx]  # 这是OpenCV坐标系下的位姿
+        # 转换为模型可能需要的坐标系（例如OpenGL）
+        c2w = c2w_opencv @ opencv_to_opengl  # 使用map4d提供的转换矩阵
+
+        # 4.3 构建ImageInfo对象
+        image_path = images_dir / f"{frame_idx:06d}.jpg"  # 或.png
+        # 获取图像尺寸
+        with Image.open(image_path) as img:
+            width, height = img.size
+
+        img_info = ImageInfo(
+            image_path=str(image_path),
+            width=width,
+            height=height,
+            pose=c2w,  # 关键：使用你计算出的位姿
+            intrinsics=K,  # 关键：使用你解析出的内参
+            depth_path=None,  # 单目数据，无深度
+            cam_id=0,  # 单相机，ID设为0
+            sequence_id=0,  # 只有一个序列
+            frame_id=frame_idx,
+            timestamp=None,
+            mask_path=None,
+            flow_neighbors=None,
+        )
+        images_info_list.append(img_info)
+
+        # 4.4 (可选) 创建空的AnnotationInfo，因为你的数据可能没有3D框
+        ann_info = AnnotationInfo(
+            sequence_id=0,
+            frame_id=frame_idx,
+            timestamp=None,
+            boxes=np.empty((0, 7)),  # 空数组，表示没有检测框
+            box_ids=np.empty((0,), dtype=np.int64),
+            class_ids=np.empty((0,), dtype=np.int64),
+        )
+        annotations_list.append(ann_info)
+
+    # 5. 计算场景边界 (bounds)
+    # 简单地使用所有相机位姿的平移部分来估算
+    all_positions = np.array([info.pose[:3, 3] for info in images_info_list])
+    bounds = np.array([
+        all_positions[:, 0].min(), all_positions[:, 1].min(), all_positions[:, 2].min(),
+        all_positions[:, 0].max(), all_positions[:, 1].max(), all_positions[:, 2].max(),
+    ])
+    # 可以适当扩大边界
+    margin = 0.1 * (bounds[3:] - bounds[:3])
+    bounds[:3] -= margin
+    bounds[3:] += margin
+
+    # 6. 保存metadata.pkl文件
+    depth_unit_scale_factor = 1.0  # 对于生成的数据，通常为1
+    with open(output_meta_path, 'wb') as f:
+        pickle.dump(
+            (images_info_list, annotations_list, bounds, pointclouds_list, depth_unit_scale_factor),
+            f
+        )
+    print(f"Saved metadata to {output_meta_path}")
+
+
+def parse_your_calib_file(calib_path: Path) -> np.ndarray:
+    """
+    解析你生成的calib文件，提取3x3内参矩阵K。
+    这是一个示例，你需要根据你calib文件的实际格式来修改！
+    """
+    K = np.eye(3)
+    with open(calib_path, 'r') as f:
+        for line in f:
+            if line.startswith('P0:'):
+                # 假设格式: 'P0: fx 0 cx 0 fy cy 0 0 1'
+                numbers = list(map(float, line.strip().split()[1:]))
+                # 前9个数字是3x3矩阵的行优先展平
+                K = np.array(numbers[:9]).reshape(3, 3)
+                break
+    return K
+
+
+if __name__ == "__main__":
+    # 使用示例
+    your_data_root = Path("D:/work/map4D/map4d/data/MyDataset")
+    output_path = your_data_root / "metadata.pkl"
+    process_your_dataset(your_data_root, output_path)
